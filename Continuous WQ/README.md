@@ -19,6 +19,6 @@ This script utilizes modularized .RDS objects to help save on server-side memory
    - This script uses .RDS objects created within the MA Report Generation environment, specifically WQ_Continuous_Data_Creation.R and is intended to be run within the MA Report Generation environment for best results.
    - The .RDS objects to be processed are located in the *MA Report Generation/output/tables/cont* folder.
    - The script then creates the *skt_combined.RDS* and *YM_combined.RDS* objects which then must be placed within the *SEACAR-Dashboards/Continuous WQ/data/* folder
-3. app.R
+3. global.R
    - Launches and runs the Shiny app.
    - The app is deployed by copying the *deployApp()* command (commented out in the bottom lines) and pasting into the console in RStudio.

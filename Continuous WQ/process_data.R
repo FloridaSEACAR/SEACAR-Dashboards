@@ -1,5 +1,4 @@
 library(sf)
-library(xlsx)
 library(stringr)
 library(rstudioapi)
 library(lubridate)
@@ -11,7 +10,7 @@ library(shiny)
 wd <- dirname(getActiveDocumentContext()$path)
 setwd(wd)
 
-source("seacar_data_location.R") # import data location variable
+source("../../seacar_data_location.R") # import data location variable
 
 # Create .rds folder if it doesn't already exist
 for(path in c("rds")){if(!dir.exists(path)){dir.create(path)}}
@@ -84,32 +83,22 @@ for(h_file in hab_files){
   if(hab=="CORAL"){
     hab_df <- hab_df[SpeciesGroup1 %in% c("Octocoral","Milleporans","Scleractinian"),]
   }
-  hab_df <- hab_df %>% group_by(LocationID, ProgramID, ProgramLocationID) %>%
+  hab_df <- hab_df %>% group_by(LocationID, ProgramID, ProgramLocationID,
+                                OriginalLatitude, OriginalLongitude) %>%
     summarize(N_Data = n())
   hab_df$habitat <- hab
   
   species_sites <- bind_rows(species_sites, hab_df)
 }
 
-# Reading in sample locations files (pt)
-# Read in point shapefile
-sample_locs_pt <- SEACAR::GeoData$pointLocations
-# Filter for sample locations available in SEACAR combined tables
-sample_locs_pt <- sample_locs_pt %>% 
-  filter(LocationID %in% unique(species_sites$LocationID))
-# Merge shapefile and add habitat designation, number of data at each site
-species_sample_locations_pt <- merge(x=sample_locs_pt, y=species_sites,
-                                     by.x = c("ProgramLoc", "ProgramID", "LocationID"),
-                                     by.y = c("ProgramLocationID", "ProgramID", "LocationID"))
-
 # Create popups for display on Leaflet map
-species_sample_locations_pt <- species_sample_locations_pt %>%
+species_sample_locations_pt <- species_sites %>%
   mutate(popup = paste0("<br> <b>", habitat, "</b>", 
-                        "<br> ProgramLocationID: ", ProgramLoc,
+                        "<br> ProgramLocationID: ", ProgramLocationID,
                         "<br> ProgramID: ", ProgramID))
 # Select only necessary columns to save on space
 species_sample_locations_pt <- as.data.frame(species_sample_locations_pt) %>%
-  select(habitat, ProgramLoc, ProgramID, Latitude_D, Longitude_)
+  select(habitat, ProgramLocationID, ProgramID, OriginalLatitude, OriginalLongitude)
 
 # Entities to highlight
 highlights <- c("Aquatic Preserve Continuous Water Quality Program", 
@@ -252,14 +241,18 @@ table_display <- df %>%
     Data_N = sum(Data_N),
     IncludedParams = paste(sort(unique(Parameter),
                                 decreasing=FALSE), 
-                           collapse=", ")) %>%
+                           collapse=", "),
+    minYear = min(Year),
+    maxYear = max(Year)) %>%
   arrange(desc(Data_N))
 
 # Formatting to include links
 table_display <- table_display %>%
   mutate(EntityLink = ifelse(!is.na(link2), 
                              paste0("<a href='", link2,"' target='_blank'>",Entity,"</a>"), 
-                             Entity))
+                             Entity),
+         dateRange = paste0(minYear, " - ", maxYear)) %>%
+  select(-c(minYear, maxYear))
 
 # Formatting to display commas between data counts
 table_display$Data_N <- formatC(table_display$Data_N, format="d", big.mark = ",")
@@ -269,7 +262,9 @@ table_display_by_entity <- df %>%
   group_by(Entity, ProgramLocationID, ProgramName, link,
            Parameter) %>%
   summarize(Data_N = sum(Data_N),
-            Status = ifelse(max(Year) >= year(active_date), "Active", "Historical")) %>%
+            Status = ifelse(max(Year) >= year(active_date), "Active", "Historical"),
+            minYear = min(Year),
+            maxYear = max(Year)) %>%
   arrange(desc(ProgramName),desc(Data_N))
 
 # Load in SKT stats files to grab "SufficientData" column
