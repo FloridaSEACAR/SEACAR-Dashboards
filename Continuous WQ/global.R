@@ -24,7 +24,6 @@ hab_pal <- colorFactor(seacar_sp_palette, habs)
 # Entities to highlight
 highlights <- c("Aquatic Preserve Continuous Water Quality Program", 
                 "National Estuarine Research Reserve SWMP")
-
 entities <- c("All",highlights,
               "National Water Information System",
               "Water Temperature on Coral Reefs in the Florida Keys",
@@ -476,4 +475,4 @@ entities_plus <- c(paste0(entities[entities!="All"], "_by_entity_Active"),
                    paste0(entities[entities!="All"], "_by_entity_Historical"))
 
 # rsconnect::deployApp(appFiles = c("global.R", "UI.R", "Server.R",
-#                                   "rds", "README.md", "www", ".Renviron"))
+#                                   "rds", "README.md", "www"))
